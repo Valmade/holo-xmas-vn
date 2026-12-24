@@ -1,0 +1,11 @@
+game/cache/
+game/saves/
+*.rpyc
+*.rpyb
+errors.txt
+log.txt
+traceback.txt
+web-build/
+web-build.zip
+release/
+dist/
