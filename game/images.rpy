@@ -1,9 +1,13 @@
 ## Holo Christmas VN — Real Phase 2 ASCII Asset & Patch Definitions
-## Coordinates from assets/sprites/manifest.json:
-##   Base sprites:    584x760 WebP
-##   patch_blink:     (180, 239) 230x97
-##   patch_talk_half: (249, 325) 104x73
-##   patch_talk_open: (249, 325) 104x73
+## 3-slot sprite composite (body + eyes + mouth), all pre-cut transparent RGBA WebPs:
+##   Base sprites:    584x760, with the eye box and mouth box cleared to alpha 0
+##   eye box:         (180, 239) 230x97  -> <sprite>_eyes.webp (open) / patch_blink.webp (closed)
+##   mouth box:       (249, 336) 104x62  -> <sprite>_mouth.webp (idle) / patch_talk_half|open.webp
+## The mouth box starts at y=336, exactly where the eye box ends, so the two slots
+## never overlap. (The original talk patches sat at y=325 and overlapped the eye box
+## by 11 rows; those rows hold no mouth art, so the talk patches are cropped to y=336.)
+## Because the slots are cleared in the body, a blink or talk frame REPLACES the
+## open eyes / idle mouth instead of being drawn on top of them (no ghosting).
 
 init -1 python:
     _holo_is_speaking = False
@@ -17,47 +21,42 @@ init -1 python:
         elif event in ("slow_done", "end"):
             _holo_is_speaking = False
 
-## Natural blink ATL overlay (exact manifest patch_blink.webp at 180, 239)
-image _holo_blink_overlay:
-    Null(230, 97)
-    pause 3.4
-    "images/sprites/patch_blink.webp"
-    pause 0.12
-    Null(230, 97)
-    pause 4.6
-    "images/sprites/patch_blink.webp"
-    pause 0.11
-    Null(230, 97)
-    pause 0.14
-    "images/sprites/patch_blink.webp"
-    pause 0.10
-    repeat
+    _HOLO_EYE_POS = (180, 239)
+    _HOLO_MOUTH_POS = (249, 336)
 
-## Subtle talking mouth ATL overlay (exact manifest patch_talk_half/open.webp at 249, 325)
-image _holo_talk_anim:
-    "images/sprites/patch_talk_half.webp"
-    pause 0.11
-    "images/sprites/patch_talk_open.webp"
-    pause 0.14
-    "images/sprites/patch_talk_half.webp"
-    pause 0.10
-    Null(104, 73)
-    pause 0.09
-    repeat
-
-image _holo_talk_overlay = ConditionSwitch(
-    "_holo_is_speaking", "_holo_talk_anim",
-    "True", Null(104, 73),
-)
-
-init -1 python:
     def _holo_sprite(base_name):
-        base_path = "images/sprites/" + base_name + ".webp"
+        """Body with cleared eye/mouth boxes, plus blinking eyes and talking mouth slots."""
+        sprite_dir = "images/sprites/"
+        eyes_open = sprite_dir + base_name + "_eyes.webp"
+        mouth_idle = sprite_dir + base_name + "_mouth.webp"
+
+        # Natural blink cadence: open, then three short closures.
+        eyes = Animation(
+            eyes_open, 3.4,
+            sprite_dir + "patch_blink.webp", 0.12,
+            eyes_open, 4.6,
+            sprite_dir + "patch_blink.webp", 0.11,
+            eyes_open, 0.14,
+            sprite_dir + "patch_blink.webp", 0.10,
+        )
+
+        # Mouth cycles half / open / half / idle only while Holo's line is typing.
+        mouth_talk = Animation(
+            sprite_dir + "patch_talk_half.webp", 0.11,
+            sprite_dir + "patch_talk_open.webp", 0.14,
+            sprite_dir + "patch_talk_half.webp", 0.10,
+            mouth_idle, 0.09,
+        )
+        mouth = ConditionSwitch(
+            "_holo_is_speaking", mouth_talk,
+            "True", mouth_idle,
+        )
+
         return Composite(
             (584, 760),
-            (0, 0), base_path,
-            (180, 239), "_holo_blink_overlay",
-            (249, 325), "_holo_talk_overlay",
+            (0, 0), sprite_dir + base_name + ".webp",
+            _HOLO_EYE_POS, eyes,
+            _HOLO_MOUTH_POS, mouth,
         )
 
 ## Stage transforms (ART_DIRECTION.md §1.1)

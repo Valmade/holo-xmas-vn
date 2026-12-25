@@ -2,7 +2,7 @@
 
 define config.name = _("Wisewolf's Winter Hearth")
 define gui.show_name = True
-define config.version = "1.0.0"
+define config.version = "1.0.1"
 
 define gui.about = _p("""
     A cozy 2000s-era winter visual novel starring Holo the Wisewolf.

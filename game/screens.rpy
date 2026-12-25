@@ -599,3 +599,181 @@ style page_btn_text is gui_text:
 
 ################################################################################
 ## Preferences Screen
+################################################################################
+
+screen preferences():
+    tag menu
+    use game_menu(_("Preferences"), scroll="viewport"):
+        vbox:
+            spacing 24
+
+            hbox:
+                spacing 48
+                if renpy.variant("pc") or renpy.variant("web"):
+                    vbox:
+                        spacing 8
+                        label _("Display")
+                        textbutton _("Window") action Preference("display", "window") style "pref_btn"
+                        textbutton _("Fullscreen") action Preference("display", "fullscreen") style "pref_btn"
+
+                vbox:
+                    spacing 8
+                    label _("Skip")
+                    textbutton _("Unseen Text") action Preference("skip", "toggle") style "pref_btn"
+                    textbutton _("After Choices") action Preference("after choices", "toggle") style "pref_btn"
+                    textbutton _("Transitions") action InvertSelected(Preference("transitions", "toggle")) style "pref_btn"
+
+            hbox:
+                spacing 48
+                vbox:
+                    spacing 10
+                    xsize 380
+                    label _("Text Speed")
+                    bar value Preference("text speed")
+                    label _("Auto-Forward Time")
+                    bar value Preference("auto-forward time")
+
+                vbox:
+                    spacing 10
+                    xsize 380
+                    label _("Music Volume")
+                    bar value Preference("music volume")
+                    label _("Sound & Ambience Volume")
+                    bar value Preference("sound volume")
+                    textbutton _("Mute All") action Preference("all mute", "toggle") style "pref_btn"
+
+style pref_btn is default:
+    yminimum 38
+    padding (12, 5)
+    background Solid("#151a27d0")
+    hover_background Solid("#262f46f0")
+
+style pref_btn_text is gui_text:
+    size 18
+    color gui.idle_small_color
+    hover_color gui.hover_color
+    selected_color gui.hover_color
+
+################################################################################
+## History Screen
+################################################################################
+
+screen history():
+    tag menu
+    predict False
+
+    use game_menu(_("Dialogue History"), scroll="viewport", yinitial=1.0):
+        vbox:
+            spacing 16
+            xfill True
+            for h in _history_list:
+                frame:
+                    background Solid("#121622b8")
+                    padding (16, 10)
+                    xfill True
+                    vbox:
+                        spacing 4
+                        if h.who:
+                            text h.who:
+                                font gui.name_text_font
+                                size 20
+                                color (h.who_args.get("color", gui.holo_name_color) if hasattr(h, "who_args") else gui.holo_name_color)
+                        $ what = renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)
+                        text what:
+                            font gui.text_font
+                            size 22
+                            color gui.text_color
+                            line_spacing 4
+
+            if not _history_list:
+                text _("The dialogue history is empty."):
+                    font gui.text_font
+                    italic True
+                    size 22
+                    color gui.narration_color
+
+define gui.history_allow_tags = { "alt", "noalt", "rt", "rb", "art", "i", "b" }
+
+################################################################################
+## About, Confirm, Skip & Notify Screens
+################################################################################
+
+screen about():
+    tag menu
+    use game_menu(_("About"), scroll="viewport"):
+        vbox:
+            spacing 16
+            label "[config.name!t]"
+            text _("Version [config.version!t]") font gui.mono_font size 16 color gui.accent_color
+            if gui.about:
+                text "[gui.about!t]" font gui.text_font size 22 color gui.text_color line_spacing 6
+            text _("Made with {a=https://www.renpy.org/}Ren'Py{/a} [renpy.version_only]."):
+                font gui.interface_text_font
+                size 17
+                color gui.narration_color
+
+screen confirm(message, yes_action, no_action):
+    modal True
+    zorder 200
+    add Solid("#05070cc8")
+
+    frame:
+        xalign 0.5
+        yalign 0.5
+        xsize 560
+        padding (2, 2)
+        background Solid("#c8a25ad9")
+
+        frame:
+            xfill True
+            padding (32, 28)
+            background Solid("#0e111af5")
+            vbox:
+                spacing 28
+                xalign 0.5
+                text _(message):
+                    font gui.text_font
+                    size 24
+                    color gui.text_color
+                    xalign 0.5
+                    text_align 0.5
+                hbox:
+                    xalign 0.5
+                    spacing 40
+                    textbutton _("Yes") action yes_action style "confirm_btn"
+                    textbutton _("No") action no_action style "confirm_btn"
+
+    key "game_menu" action no_action
+
+style confirm_btn is default:
+    xminimum 130
+    yminimum 48
+    background Solid("#1a2033f0")
+    hover_background Solid("#2d3754f5")
+
+style confirm_btn_text is gui_text:
+    font gui.interface_bold_font
+    size 20
+    color gui.text_color
+    hover_color gui.hover_color
+    xalign 0.5
+    yalign 0.5
+
+screen skip_indicator():
+    zorder 100
+    frame:
+        xpos 24
+        ypos 20
+        background Solid("#0e111ad8")
+        padding (16, 8)
+        text _("Skipping ▸▸") font gui.interface_bold_font size 17 color gui.hover_color
+
+screen notify(message):
+    zorder 150
+    frame:
+        xpos 24
+        ypos 20
+        background Solid("#0e111ae8")
+        padding (18, 10)
+        text "[message!tq]" font gui.interface_bold_font size gui.notify_text_size color gui.hover_color
+    timer 3.25 action Hide('notify')
