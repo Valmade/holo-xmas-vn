@@ -1,4 +1,4 @@
-var cacheName = 'wisewolf-s-winter-hearth-v1.0.2';
+var cacheName = 'wisewolf-s-winter-hearth-v1.0.3';
 
 /* Start the service worker and cache all of the app's content or use the existing one */
 self.addEventListener('install', function (e) {
